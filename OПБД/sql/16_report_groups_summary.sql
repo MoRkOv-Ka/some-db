@@ -1,4 +1,5 @@
--- Сводка по всем группам: студенты, занятия, текущие оценки и итоги аттестации.
+-- Компактная сводка только по группам, в которых есть студенты.
+-- Показывает численность, занятия, текущие оценки и итоги аттестации.
 -- Итоговые результаты берутся только из final_result и не рассчитываются из текущих оценок.
 -- MySQL 8.0+.
 USE ktk_journal;
@@ -31,10 +32,6 @@ grade_stats AS (
         s.student_group_id,
         COUNT(cg.current_grade_id) AS current_grade_rows,
         COUNT(cg.grade) AS numeric_grade_count,
-        SUM(CASE WHEN cg.grade = 2 THEN 1 ELSE 0 END) AS grade_2_count,
-        SUM(CASE WHEN cg.grade = 3 THEN 1 ELSE 0 END) AS grade_3_count,
-        SUM(CASE WHEN cg.grade = 4 THEN 1 ELSE 0 END) AS grade_4_count,
-        SUM(CASE WHEN cg.grade = 5 THEN 1 ELSE 0 END) AS grade_5_count,
         ROUND(AVG(cg.grade), 2) AS average_current_grade
     FROM selected_semester AS ss
     JOIN lesson AS l ON l.semester_id = ss.semester_id
@@ -49,10 +46,6 @@ final_stats AS (
     SELECT
         s.student_group_id,
         COUNT(fr.final_result_id) AS final_result_count,
-        SUM(CASE WHEN fr.result_grade = 2 THEN 1 ELSE 0 END) AS final_grade_2_count,
-        SUM(CASE WHEN fr.result_grade = 3 THEN 1 ELSE 0 END) AS final_grade_3_count,
-        SUM(CASE WHEN fr.result_grade = 4 THEN 1 ELSE 0 END) AS final_grade_4_count,
-        SUM(CASE WHEN fr.result_grade = 5 THEN 1 ELSE 0 END) AS final_grade_5_count,
         SUM(CASE WHEN fr.result_pass = 1 THEN 1 ELSE 0 END) AS pass_count,
         SUM(CASE WHEN fr.result_pass = 0 THEN 1 ELSE 0 END) AS fail_count
     FROM selected_semester AS ss
@@ -62,27 +55,16 @@ final_stats AS (
 )
 SELECT
     sg.group_name,
-    sp.specialty_code,
-    sp.specialty_name,
-    COALESCE(st.student_count, 0) AS student_count,
+    st.student_count,
     COALESCE(ls.lesson_count, 0) AS lesson_count,
     COALESCE(gs.current_grade_rows, 0) AS current_grade_rows,
     COALESCE(gs.numeric_grade_count, 0) AS numeric_grade_count,
-    COALESCE(gs.grade_2_count, 0) AS current_grade_2,
-    COALESCE(gs.grade_3_count, 0) AS current_grade_3,
-    COALESCE(gs.grade_4_count, 0) AS current_grade_4,
-    COALESCE(gs.grade_5_count, 0) AS current_grade_5,
     gs.average_current_grade,
     COALESCE(fs.final_result_count, 0) AS final_result_count,
-    COALESCE(fs.final_grade_2_count, 0) AS final_grade_2,
-    COALESCE(fs.final_grade_3_count, 0) AS final_grade_3,
-    COALESCE(fs.final_grade_4_count, 0) AS final_grade_4,
-    COALESCE(fs.final_grade_5_count, 0) AS final_grade_5,
     COALESCE(fs.pass_count, 0) AS pass_count,
     COALESCE(fs.fail_count, 0) AS fail_count
-FROM student_group AS sg
-LEFT JOIN specialty AS sp ON sp.specialty_id = sg.specialty_id
-LEFT JOIN student_stats AS st ON st.student_group_id = sg.student_group_id
+FROM student_stats AS st
+JOIN student_group AS sg ON sg.student_group_id = st.student_group_id
 LEFT JOIN lesson_stats AS ls ON ls.student_group_id = sg.student_group_id
 LEFT JOIN grade_stats AS gs ON gs.student_group_id = sg.student_group_id
 LEFT JOIN final_stats AS fs ON fs.student_group_id = sg.student_group_id
