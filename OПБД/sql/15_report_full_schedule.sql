@@ -29,7 +29,7 @@ SELECT
             ELSE CONCAT(sg.group_name, ' (', lg.subgroup, ')')
         END
         ORDER BY sg.group_name SEPARATOR ', '
-    ) AS groups
+    ) AS groups_list
 FROM lesson AS l
 JOIN semester AS sem ON sem.semester_id = l.semester_id
 JOIN academic_year AS ay ON ay.academic_year_id = sem.academic_year_id
